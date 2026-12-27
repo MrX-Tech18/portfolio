@@ -1,168 +1,273 @@
 (() => {
+  const gsap = window.gsap;
+  const ScrollTrigger = window.ScrollTrigger;
   const root = document.documentElement;
   const motionPreference = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   );
 
-  const scrollTargets = [
-    ...document.querySelectorAll(
-      ".reveal, .service-row, .quality-item, .process-list li, .project-card, .faq-list details, .site-footer",
-    ),
-  ];
-  const serviceRows = [...document.querySelectorAll(".service-row")];
-  const processSteps = [...document.querySelectorAll(".process-list li")];
-  const processList = document.querySelector(".process-list");
+  if (!gsap || !ScrollTrigger) {
+    console.error(
+      "Scroll-linked motion is unavailable; keeping all page content static and visible.",
+    );
+    return;
+  }
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const revealSelector = [
+    ".section-heading-row.reveal",
+    ".about-aside.reveal",
+    ".about-copy.reveal",
+    ".tools-intro.reveal",
+    ".tools-list.reveal",
+    ".capability-area.reveal",
+    ".quality-item",
+    ".service-row",
+    ".process-list li",
+    ".project-card",
+    ".faq-list details",
+    ".contact-copy.reveal",
+    ".contact-form-wrap.reveal",
+    ".site-footer",
+  ].join(", ");
   const hero = document.querySelector(".hero");
+  const heroTitle = document.querySelector(".hero-title");
   const heroPortrait = document.querySelector(".hero-portrait");
+  const aboutAside = document.querySelector(".about-aside");
+  const services = [...document.querySelectorAll(".service-row")];
+  const processList = document.querySelector(".process-list");
+  const processSteps = [...document.querySelectorAll(".process-list li")];
   const toolsLayout = document.querySelector(".tools-layout");
   const techNetwork = document.querySelector(".tech-network");
-  const footer = document.querySelector(".site-footer");
-  let frame = null;
+  const animations = [];
+  const triggers = [];
+  const supportsHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+  let refreshFrame = null;
   let activeSurface = null;
 
-  scrollTargets.forEach((element) => element.classList.add("scroll-scrub"));
-  if (!motionPreference.matches) root.classList.add("motion-ready");
+  function clearMotionStyles() {
+    const animatedElements = [
+      ...document.querySelectorAll(revealSelector),
+      heroTitle,
+      heroPortrait,
+    ].filter(Boolean);
 
-  function clamp(value, minimum = 0, maximum = 1) {
-    return Math.min(maximum, Math.max(minimum, value));
+    gsap.set(animatedElements, { clearProps: "opacity,transform" });
+    [aboutAside, ...services, toolsLayout, processList].filter(Boolean).forEach(
+      (element) => {
+        element.style.removeProperty("--scroll-progress");
+        element.style.removeProperty("--timeline-progress");
+        element.classList.remove("is-active");
+      },
+    );
+    processSteps.forEach((step) => step.classList.remove("is-active"));
+    resetPointerSurface();
+    resetHeroParallax();
   }
 
-  function elementProgress(element, viewportHeight) {
-    let documentTop = 0;
-    let current = element;
-    while (current) {
-      documentTop += current.offsetTop;
-      current = current.offsetParent;
-    }
-
-    const top = documentTop - window.scrollY;
-    const start = viewportHeight * 0.86;
-    const end = viewportHeight * 0.25;
-    return clamp((start - top) / (start - end));
-  }
-
-  function updateScrollMotion() {
-    frame = null;
-    if (document.hidden || motionPreference.matches) return;
-
-    const viewportHeight = window.innerHeight;
-    const targetProgress = scrollTargets.map((element) => [
-      element,
-      elementProgress(element, viewportHeight),
-    ]);
-    const toolsProgress = toolsLayout
-      ? elementProgress(toolsLayout, viewportHeight)
-      : 0;
-    const processProgress = processList
-      ? elementProgress(processList, viewportHeight)
-      : 0;
-    const heroProgress = hero
-      ? clamp(window.scrollY / Math.max(hero.offsetHeight * 0.7, 1))
-      : 0;
-
-    targetProgress.forEach(([element, progress]) => {
-      element.style.setProperty("--scroll-progress", progress.toFixed(3));
-      element.style.setProperty(
-        "--scroll-opacity",
-        (0.08 + progress * 0.92).toFixed(3),
-      );
-      element.style.setProperty(
-        "--scroll-y",
-        `${((1 - progress) * 17.6).toFixed(1)}px`,
-      );
-      element.style.setProperty(
-        "--scroll-mask",
-        `${((1 - progress) * 100).toFixed(1)}%`,
-      );
-      element.style.setProperty(
-        "--scroll-image-mask",
-        `${((1 - progress) * 100).toFixed(1)}%`,
-      );
-      if (
-        element.matches(".service-row, .process-list li") &&
-        (progress > 0.64) !== element.classList.contains("is-active")
-      ) {
-        element.classList.toggle("is-active", progress > 0.64);
-      }
+  function stopScrollMotion() {
+    animations.forEach((animation) => {
+      animation.scrollTrigger?.kill();
+      animation.kill();
     });
-
-    if (hero && heroPortrait) {
-      hero.style.setProperty("--hero-scroll", heroProgress.toFixed(3));
-      hero.style.setProperty(
-        "--hero-title-opacity",
-        (1 - heroProgress * 0.34).toFixed(3),
-      );
-      hero.style.setProperty(
-        "--hero-title-y",
-        `${(heroProgress * -20).toFixed(1)}px`,
-      );
-      hero.style.setProperty(
-        "--hero-copy-opacity",
-        (1 - heroProgress * 0.5).toFixed(3),
-      );
-      hero.style.setProperty(
-        "--hero-copy-y",
-        `${(heroProgress * -12).toFixed(1)}px`,
-      );
-      hero.style.setProperty(
-        "--hero-scale",
-        (1 - heroProgress * 0.055).toFixed(3),
-      );
-      heroPortrait.style.setProperty("--scroll-progress", "1");
-    }
-
-    if (toolsLayout && techNetwork) {
-      toolsLayout.style.setProperty("--scroll-progress", toolsProgress.toFixed(3));
-      techNetwork.style.setProperty("--scroll-progress", toolsProgress.toFixed(3));
-    }
-
-    if (processList) {
-      processList.style.setProperty(
-        "--timeline-progress",
-        `${(processProgress * 100).toFixed(1)}%`,
-      );
-    }
+    animations.length = 0;
+    triggers.forEach((trigger) => trigger.kill());
+    triggers.length = 0;
+    clearMotionStyles();
   }
 
-  function scheduleScrollMotion() {
-    if (frame !== null || document.hidden || motionPreference.matches) return;
-    frame = window.requestAnimationFrame(updateScrollMotion);
-  }
+  function addScrub(target, start = "top 90%", end = "top 62%") {
+    if (target.hidden || target.closest("[hidden]")) return;
 
-  function handleVisibilityChange() {
-    if (document.hidden && frame !== null) {
-      window.cancelAnimationFrame(frame);
-      frame = null;
-    } else {
-      scheduleScrollMotion();
-    }
-  }
-
-  window.addEventListener("scroll", scheduleScrollMotion, { passive: true });
-  window.addEventListener("resize", scheduleScrollMotion, { passive: true });
-  document.addEventListener("visibilitychange", handleVisibilityChange);
-  document
-    .querySelector(".faq-list")
-    ?.addEventListener("click", (event) => {
-      if (event.target.closest("summary")) scheduleScrollMotion();
-    });
-
-  const visibilityObserver =
-    "IntersectionObserver" in window
-      ? new IntersectionObserver(
-          (entries) => {
-            entries.forEach(({ isIntersecting, target }) => {
-              target.classList.toggle("is-in-view", isIntersecting);
-            });
+    animations.push(
+      gsap.fromTo(
+        target,
+        { y: 16 },
+        {
+          y: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: target,
+            start,
+            end,
+            scrub: 0.35,
+            invalidateOnRefresh: true,
           },
-          { rootMargin: "80px" },
-        )
-      : null;
+        },
+      ),
+    );
+  }
 
-  [hero, footer].filter(Boolean).forEach((element) => {
-    if (visibilityObserver) visibilityObserver.observe(element);
-    else element.classList.add("is-in-view");
-  });
+  function updateProcessProgress(trigger) {
+    if (!processList) return;
+
+    processList.style.setProperty(
+      "--timeline-progress",
+      `${(trigger.progress * 100).toFixed(1)}%`,
+    );
+    processSteps.forEach((step, index) => {
+      const activationPoint = (index + 0.55) / processSteps.length;
+      step.classList.toggle("is-active", trigger.progress >= activationPoint);
+    });
+  }
+
+  function buildScrollMotion() {
+    stopScrollMotion();
+    if (motionPreference.matches) return;
+
+    try {
+      document.querySelectorAll(revealSelector).forEach((target) => {
+        addScrub(target);
+      });
+
+      services.forEach((service) => {
+        animations.push(
+          gsap.fromTo(
+            service,
+            { "--scroll-progress": 0 },
+            {
+              "--scroll-progress": 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: service,
+                start: "top 88%",
+                end: "top 56%",
+                scrub: true,
+                onUpdate: (trigger) => {
+                  service.classList.toggle(
+                    "is-active",
+                    trigger.progress >= 0.62,
+                  );
+                },
+              },
+            },
+          ),
+        );
+      });
+
+      if (aboutAside) {
+        animations.push(
+          gsap.fromTo(
+            aboutAside,
+            { "--scroll-progress": 0 },
+            {
+              "--scroll-progress": 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: aboutAside,
+                start: "top 88%",
+                end: "top 50%",
+                scrub: true,
+              },
+            },
+          ),
+        );
+      }
+
+      if (toolsLayout && techNetwork) {
+        animations.push(
+          gsap.fromTo(
+            techNetwork,
+            { "--scroll-progress": 0 },
+            {
+              "--scroll-progress": 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: toolsLayout,
+                start: "top 82%",
+                end: "bottom 35%",
+                scrub: true,
+              },
+            },
+          ),
+        );
+      }
+
+      if (processList) {
+        triggers.push(
+          ScrollTrigger.create({
+            trigger: processList,
+            start: "top 82%",
+            end: "bottom 42%",
+            scrub: true,
+            onUpdate: updateProcessProgress,
+            onRefresh: updateProcessProgress,
+          }),
+        );
+      }
+
+      if (
+        hero &&
+        heroTitle &&
+        heroPortrait &&
+        !root.classList.contains("intro-pending")
+      ) {
+        animations.push(
+          gsap.to(heroTitle, {
+            y: -14,
+            ease: "none",
+            scrollTrigger: {
+              trigger: hero,
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
+            },
+          }),
+          gsap.to(heroPortrait, {
+            y: -10,
+            scale: 0.96,
+            ease: "none",
+            scrollTrigger: {
+              trigger: hero,
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
+            },
+          }),
+        );
+      }
+
+      document
+        .querySelectorAll(
+          ".desktop-nav a[href^='#'], .mobile-drawer-nav a[href^='#']",
+        )
+        .forEach((link) => {
+          const section = document.querySelector(link.hash);
+          if (!section) return;
+
+          triggers.push(
+            ScrollTrigger.create({
+              trigger: section,
+              start: "top 35%",
+              end: "bottom 35%",
+              onToggle: ({ isActive }) => {
+                if (isActive) {
+                  link.setAttribute("aria-current", "location");
+                } else {
+                  link.removeAttribute("aria-current");
+                }
+              },
+            }),
+          );
+        });
+
+      ScrollTrigger.refresh();
+    } catch (error) {
+      console.error("Scroll-linked motion could not be initialized.", error);
+      stopScrollMotion();
+    }
+  }
+
+  function scheduleRefresh() {
+    if (refreshFrame !== null) {
+      window.cancelAnimationFrame(refreshFrame);
+    }
+    refreshFrame = window.requestAnimationFrame(() => {
+      refreshFrame = null;
+      buildScrollMotion();
+    });
+  }
 
   function resetPointerSurface() {
     activeSurface?.style.removeProperty("--pointer-x");
@@ -170,7 +275,11 @@
     activeSurface = null;
   }
 
-  const supportsHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+  function resetHeroParallax() {
+    heroPortrait?.style.removeProperty("--pointer-x");
+    heroPortrait?.style.removeProperty("--pointer-y");
+  }
+
   if (supportsHover.matches) {
     document.addEventListener(
       "pointermove",
@@ -201,47 +310,44 @@
     );
     document.addEventListener("pointerleave", resetPointerSurface, true);
 
-    if (hero && heroPortrait) {
-      hero.addEventListener(
-        "pointermove",
-        (event) => {
-          if (motionPreference.matches) return;
-          const bounds = hero.getBoundingClientRect();
-          const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-          const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-          heroPortrait.style.setProperty(
-            "--pointer-x",
-            `${(x * 9).toFixed(1)}px`,
-          );
-          heroPortrait.style.setProperty(
-            "--pointer-y",
-            `${(y * 9).toFixed(1)}px`,
-          );
-        },
-        { passive: true },
-      );
-      hero.addEventListener("pointerleave", resetHeroParallax);
-    }
+    hero?.addEventListener(
+      "pointermove",
+      (event) => {
+        if (motionPreference.matches || !heroPortrait) return;
+        const bounds = hero.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+        heroPortrait.style.setProperty(
+          "--pointer-x",
+          `${(x * 7).toFixed(1)}px`,
+        );
+        heroPortrait.style.setProperty(
+          "--pointer-y",
+          `${(y * 7).toFixed(1)}px`,
+        );
+      },
+      { passive: true },
+    );
+    hero?.addEventListener("pointerleave", resetHeroParallax);
   }
 
-  function resetHeroParallax() {
-    heroPortrait?.style.removeProperty("--pointer-x");
-    heroPortrait?.style.removeProperty("--pointer-y");
-  }
-
-  motionPreference.addEventListener?.("change", (event) => {
-    if (event.matches) {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-      frame = null;
-      root.classList.remove("motion-ready");
-      resetPointerSurface();
-      resetHeroParallax();
-      return;
-    }
-
-    root.classList.add("motion-ready");
-    scheduleScrollMotion();
+  document.addEventListener("portfolio:filters-changed", scheduleRefresh);
+  document.addEventListener("portfolio:intro-complete", scheduleRefresh, {
+    once: true,
   });
+  window.addEventListener("hashchange", () => ScrollTrigger.update());
+  window.addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
+  window.addEventListener("pageshow", () => {
+    window.requestAnimationFrame(() => ScrollTrigger.refresh());
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) ScrollTrigger.refresh();
+  });
+  motionPreference.addEventListener?.("change", scheduleRefresh);
 
-  scheduleScrollMotion();
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => ScrollTrigger.refresh());
+  }
+
+  buildScrollMotion();
 })();

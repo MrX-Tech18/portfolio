@@ -9,12 +9,14 @@ endpoint.
 - `assets/css/` — responsive site styles, HUD treatments, and reduced-motion
   fallbacks.
 - `assets/js/` — site behavior, theme controls, the hero particle network,
-  reversible scroll-scrub motion, and Tawk widget loader.
-- `assets/js/vendor/gsap.min.js` — locally served GSAP runtime for the
-  automatically playing 2.2-second cinematic intro. It runs on each full page
-  load, bypasses motion for reduced-motion preferences, and has a CSS fallback.
-- `assets/js/motion.js` — requestAnimationFrame-driven scroll progress that
-  reverses naturally with scrolling, without replacing native browser scroll.
+  reversible scroll animation, and a Tawk widget loader.
+- `assets/js/vendor/gsap.min.js` and `ScrollTrigger.min.js` — matching, locally
+  served GSAP 3.12.5 files for the automatically playing cinematic intro and
+  scroll-scrubbed section transitions.
+- `assets/js/motion.js` — bidirectional ScrollTrigger timelines that retain
+  native browser scrolling and leave content visible if animation setup fails.
+- `assets/js/tawk.js` — loads chat after the intro, keeps its launcher
+  minimized, and hides it while a case-study dialog is open.
 - `assets/images/` — portfolio photography.
 - `assets/icons/` — favicon.
 - `api/contact.js` — Vercel contact-form endpoint.
@@ -29,4 +31,12 @@ variables in the deployment settings for inquiry delivery:
 - `CONTACT_TO_EMAIL` — inbox that should receive inquiries.
 
 The form reports an error if delivery is unavailable and only confirms success
-after the email provider accepts the inquiry.
+after the email provider accepts the inquiry. It also validates submissions on
+the server, rejects cross-origin requests, and includes a honeypot field.
+Stateful rate limiting or CAPTCHA is not configured; add a Vercel Firewall
+rule or a server-side verification service if the endpoint needs stronger
+abuse controls.
+
+Run the dependency-free contact endpoint tests with
+`node --test tests/contact.test.js`. The provider is stubbed in those tests;
+live email delivery must be verified against the deployed Resend configuration.

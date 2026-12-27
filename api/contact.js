@@ -12,7 +12,7 @@ function isText(value, maxLength) {
 }
 
 function getInput(req) {
-  const contentType = req.headers["content-type"] || "";
+  const contentType = (req.headers?.["content-type"] || "").toLowerCase();
   if (
     contentType.includes("application/x-www-form-urlencoded") &&
     (typeof req.body === "string" || Buffer.isBuffer(req.body))
@@ -23,12 +23,57 @@ function getInput(req) {
   return req.body;
 }
 
+function isSameOrigin(req) {
+  const origin = req.headers?.origin || req.headers?.referer;
+  if (!origin) return true;
+
+  try {
+    return new URL(origin).host === (req.headers?.host || "").toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
+  }
+
+  if (!isSameOrigin(req)) {
+    return res.status(403).json({ error: "Cross-origin submissions are not allowed." });
+  }
+
+  const contentType = (req.headers?.["content-type"] || "").toLowerCase();
+  if (
+    !contentType.includes("application/json") &&
+    !contentType.includes("application/x-www-form-urlencoded")
+  ) {
+    return res.status(415).json({ error: "Unsupported form submission." });
+  }
+
+  const input = getInput(req);
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return res.status(400).json({ error: "Invalid form submission." });
+  }
+
+  const { name, email, role = "", service, message, website = "" } = input;
+  if (
+    typeof website !== "string" ||
+    website.trim() ||
+    !isText(name, 150) ||
+    !name.trim() ||
+    !isText(email, 254) ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    !isText(role, 200) ||
+    typeof service !== "string" ||
+    !ALLOWED_SERVICES.has(service) ||
+    !isText(message, 5000) ||
+    !message.trim()
+  ) {
+    return res.status(400).json({ error: "Please check your form details." });
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -45,26 +90,6 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "Contact form is not configured." });
   }
 
-  const input = getInput(req);
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    return res.status(400).json({ error: "Invalid form submission." });
-  }
-
-  const { name, email, role = "", service, message } = input;
-  if (
-    !isText(name, 150) ||
-    !name.trim() ||
-    !isText(email, 254) ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-    !isText(role, 200) ||
-    typeof service !== "string" ||
-    !ALLOWED_SERVICES.has(service) ||
-    !isText(message, 5000) ||
-    !message.trim()
-  ) {
-    return res.status(400).json({ error: "Please check your form details." });
-  }
-
   try {
     const providerResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -72,6 +97,7 @@ module.exports = async function handler(req, res) {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         from,
         to: [to],

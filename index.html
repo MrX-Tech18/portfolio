@@ -21,8 +21,11 @@
     <meta property="og:url" content="https://justin-gallano.vercel.app/" />
     <meta
       property="og:image"
-      content="https://justin-gallano.vercel.app/assets/images/justin-gallano-portrait.jpeg"
+      content="https://justin-gallano.vercel.app/assets/images/justin-gallano-portrait-optimized.jpeg"
     />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="864" />
+    <meta property="og:image:height" content="1152" />
     <meta
       property="og:image:alt"
       content="Justin Gallano, General Virtual Assistant based in the Philippines"
@@ -35,6 +38,14 @@
     <meta
       name="twitter:description"
       content="Reliable remote administrative and business support for founders, executives, and growing teams."
+    />
+    <meta
+      name="twitter:image"
+      content="https://justin-gallano.vercel.app/assets/images/justin-gallano-portrait-optimized.jpeg"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Justin Gallano, General Virtual Assistant based in the Philippines"
     />
     <link rel="canonical" href="https://justin-gallano.vercel.app/" />
     <meta name="theme-color" content="#080A0F" />
@@ -67,12 +78,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="image"
+      href="./assets/images/justin-gallano-portrait.webp"
+      type="image/webp"
+      fetchpriority="high"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
 
     <script src="./assets/js/theme.js"></script>
     <script src="./assets/js/vendor/gsap.min.js" defer></script>
+    <script src="./assets/js/vendor/ScrollTrigger.min.js" defer></script>
     <script src="./assets/js/intro.js"></script>
     <link rel="stylesheet" href="./assets/css/styles.css" />
     <link rel="icon" href="./assets/icons/favicon.ico" type="image/x-icon" />
@@ -213,7 +232,7 @@
           <div class="hero-copy">
             <p class="eyebrow"><span>General Virtual Assistant · Philippines</span></p>
             <h1 class="hero-title">
-              More room to lead.
+              <span>More room to lead.</span>
               <em>Reliable support for the details.</em>
             </h1>
             <p class="hero-description">
@@ -239,15 +258,15 @@
             </div>
           </div>
 
-          <figure class="hero-portrait">
-            <div class="portrait-frame">
+          <div class="hero-portrait">
+            <figure class="portrait-frame">
               <picture>
                 <source
                   srcset="./assets/images/justin-gallano-portrait.webp"
                   type="image/webp"
                 />
                 <img
-                  src="./assets/images/justin-gallano-portrait.jpeg"
+                  src="./assets/images/justin-gallano-portrait-optimized.jpeg"
                   alt="Justin Gallano, virtual assistant and business support partner."
                   width="864"
                   height="1152"
@@ -258,10 +277,10 @@
                 <span>Justin Gallano</span>
                 <span>Virtual assistant · Business support</span>
               </figcaption>
-            </div>
+            </figure>
             <span class="portrait-index" aria-hidden="true">01 / 04</span>
             <span class="portrait-caption-note">A little more room to focus.</span>
-          </figure>
+          </div>
         </div>
         <div class="hero-bottom container" aria-hidden="true">
           <span>Calm operations, considered details</span>
@@ -485,6 +504,18 @@
               client results.
             </p>
           </div>
+          <div
+            class="portfolio-filters"
+            id="portfolio-filters"
+            role="group"
+            aria-label="Filter practice case studies"
+          ></div>
+          <p
+            class="portfolio-filter-status"
+            id="portfolio-filter-status"
+            role="status"
+            aria-live="polite"
+          ></p>
           <div class="portfolio-grid" id="portfolio-grid"></div>
           <p class="work-note">
             Every scenario, record, and interface shown here is illustrative
@@ -674,6 +705,16 @@
             <form id="inquiry-form" method="post" action="/api/contact" novalidate>
               <p class="form-heading">Send an inquiry</p>
               <p class="form-intro">Share a little context and I’ll reply by email to discuss the next step.</p>
+              <div class="form-trap" aria-hidden="true">
+                <label for="f-website">Leave this field empty</label>
+                <input
+                  id="f-website"
+                  name="website"
+                  type="text"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
               <div class="form-row">
                 <div class="field">
                   <label for="f-name">Your name <span>*</span></label>
@@ -742,6 +783,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="case-title"
+      aria-describedby="case-summary"
       aria-hidden="true"
     >
       <div class="case-drawer">
@@ -753,6 +795,9 @@
           <h2 class="case-study-title" id="case-title" tabindex="-1">
             Practice case study
           </h2>
+          <p class="case-study-brief" id="case-summary">
+            Self-initiated sample demonstration.
+          </p>
         </div>
         <div class="drawer-nav">
           <button type="button" class="text-link" id="drawer-prev"><span aria-hidden="true">←</span> Previous</button>
@@ -763,9 +808,9 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="./assets/js/ambient.js"></script>
-    <script src="./assets/js/main.js"></script>
-    <script src="./assets/js/motion.js"></script>
-    <script src="./assets/js/tawk.js"></script>
+    <script src="./assets/js/ambient.js" defer></script>
+    <script src="./assets/js/main.js" defer></script>
+    <script src="./assets/js/motion.js" defer></script>
+    <script src="./assets/js/tawk.js" defer></script>
   </body>
 </html>

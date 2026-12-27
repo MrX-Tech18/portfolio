@@ -50,6 +50,7 @@
     }
     root.classList.remove("intro-pending");
     motionPreference.removeEventListener?.("change", handleMotionChange);
+    document.dispatchEvent(new Event("portfolio:intro-complete"));
   }
 
   function handleMotionChange(event) {

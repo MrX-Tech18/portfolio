@@ -306,17 +306,78 @@
     });
 
   const portfolioGrid = document.getElementById("portfolio-grid");
+  const portfolioFilters = document.getElementById("portfolio-filters");
+  const portfolioFilterStatus = document.getElementById(
+    "portfolio-filter-status",
+  );
   const caseModal = document.getElementById("case-modal");
+  const caseDrawer = caseModal.querySelector(".case-drawer");
   const drawerBody = document.getElementById("drawer-body");
   const modalClose = document.getElementById("drawer-close");
   let activeProjectIndex = 0;
   let previousFocus = null;
+  let previousBodyOverflow = "";
   let toastTimer;
+
+  function renderProjectFilters() {
+    const categories = [...new Set(PROJECTS.map((project) => project.category))];
+    const filters = [
+      { value: "all", label: "All demonstrations" },
+      ...categories.map((category) => ({ value: category, label: category })),
+    ];
+
+    portfolioFilters.innerHTML = filters
+      .map(
+        ({ value, label }, index) => `
+          <button
+            class="portfolio-filter${index === 0 ? " is-active" : ""}"
+            type="button"
+            data-project-category="${value}"
+            aria-pressed="${index === 0}"
+          >${label}</button>
+        `,
+      )
+      .join("");
+
+    portfolioFilters.addEventListener("click", (event) => {
+      const button =
+        event.target instanceof Element
+          ? event.target.closest("[data-project-category]")
+          : null;
+      if (!button) return;
+
+      const category = button.dataset.projectCategory;
+      portfolioFilters
+        .querySelectorAll("[data-project-category]")
+        .forEach((filter) => {
+          const isActive = filter === button;
+          filter.classList.toggle("is-active", isActive);
+          filter.setAttribute("aria-pressed", String(isActive));
+        });
+
+      let visibleCount = 0;
+      portfolioGrid.querySelectorAll(".project-card").forEach((card) => {
+        const project = PROJECTS[Number(card.dataset.projectIndex)];
+        const isVisible = category === "all" || project.category === category;
+        card.hidden = !isVisible;
+        if (isVisible) visibleCount += 1;
+      });
+
+      portfolioFilterStatus.textContent =
+        category === "all"
+          ? `Showing all ${visibleCount} practice demonstrations.`
+          : `Showing ${visibleCount} practice demonstration${visibleCount === 1 ? "" : "s"} in ${category}.`;
+      document.dispatchEvent(new Event("portfolio:filters-changed"));
+    });
+  }
 
   function renderProjects() {
     portfolioGrid.innerHTML = PROJECTS.map(
       (project, index) => `
-        <article class="project-card ${project.span} reveal">
+        <article
+          class="project-card ${project.span} reveal"
+          data-project-index="${index}"
+        >
           <button
             class="project-preview"
             type="button"
@@ -352,6 +413,34 @@
       });
   }
 
+  const modalBackground = [
+    document.querySelector(".site-header"),
+    document.getElementById("mobile-drawer"),
+    document.getElementById("main-content"),
+    document.querySelector(".site-footer"),
+  ].filter(Boolean);
+  const priorInertState = new Map();
+
+  function setModalBackgroundInert(inert) {
+    modalBackground.forEach((region) => {
+      if (inert) {
+        priorInertState.set(region, region.inert);
+        region.inert = true;
+      } else {
+        region.inert = priorInertState.get(region) ?? false;
+        priorInertState.delete(region);
+      }
+    });
+  }
+
+  function signalCaseStudyState(open) {
+    document.dispatchEvent(
+      new CustomEvent("portfolio:case-study-toggle", {
+        detail: { open },
+      }),
+    );
+  }
+
   function openCaseStudy(index) {
     const project = PROJECTS[index];
     if (!project) {
@@ -366,7 +455,7 @@
     drawerBody.innerHTML = `
       <p class="eyebrow"><span>${project.category}</span></p>
       <h2 class="case-study-title" id="case-title" tabindex="-1">${project.title}</h2>
-      <p class="case-study-brief">${project.description}</p>
+      <p class="case-study-brief" id="case-summary">${project.description}</p>
       <section class="case-study-block">
         <h3>Business scenario</h3>
         <p class="project-desc">${project.brief}</p>
@@ -402,7 +491,13 @@
 
     caseModal.classList.add("is-open");
     caseModal.setAttribute("aria-hidden", "false");
+    caseDrawer.scrollTop = 0;
+    if (!isOpen) {
+      previousBodyOverflow = document.body.style.overflow;
+      setModalBackgroundInert(true);
+    }
     document.body.style.overflow = "hidden";
+    signalCaseStudyState(true);
     if (isOpen) {
       drawerBody.querySelector(".case-study-title").focus();
     } else {
@@ -414,11 +509,15 @@
     if (!caseModal.classList.contains("is-open")) return;
     caseModal.classList.remove("is-open");
     caseModal.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "";
+    document.body.style.overflow = previousBodyOverflow;
+    setModalBackgroundInert(false);
+    signalCaseStudyState(false);
     if (previousFocus instanceof HTMLElement) previousFocus.focus();
   }
 
   renderProjects();
+  renderProjectFilters();
+  portfolioFilterStatus.textContent = `Showing all ${PROJECTS.length} practice demonstrations.`;
 
   modalClose.addEventListener("click", closeCaseStudy);
   caseModal.addEventListener("click", (event) => {
@@ -552,6 +651,7 @@
   Object.entries(fieldErrors).forEach(([field, error]) => {
     document.getElementById(`f-${field}`).addEventListener("input", () => {
       error.hidden = true;
+      document.getElementById(`f-${field}`).removeAttribute("aria-invalid");
     });
   });
 
@@ -564,18 +664,27 @@
     const role = document.getElementById("f-role").value.trim();
     const service = document.getElementById("f-service").value;
     const message = document.getElementById("f-message").value.trim();
+    const website = document.getElementById("f-website").value.trim();
     const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-    fieldErrors.name.hidden = Boolean(name);
-    fieldErrors.email.hidden = emailIsValid;
-    fieldErrors.message.hidden = Boolean(message);
+    const invalidFields = {
+      name: !name,
+      email: !emailIsValid,
+      message: !message,
+    };
+    Object.entries(invalidFields).forEach(([field, isInvalid]) => {
+      fieldErrors[field].hidden = !isInvalid;
+      document
+        .getElementById(`f-${field}`)
+        .setAttribute("aria-invalid", String(isInvalid));
+    });
     networkError.hidden = true;
     networkError.textContent = "";
 
-    if (!name || !emailIsValid || !message) {
-      const firstInvalid = !name
+    if (Object.values(invalidFields).some(Boolean)) {
+      const firstInvalid = invalidFields.name
         ? document.getElementById("f-name")
-        : !emailIsValid
+        : invalidFields.email
           ? document.getElementById("f-email")
           : document.getElementById("f-message");
       firstInvalid.focus();
@@ -591,7 +700,7 @@
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, role, service, message }),
+        body: JSON.stringify({ name, email, role, service, message, website }),
       });
       const contentType = response.headers.get("content-type") || "";
       if (!contentType.toLowerCase().includes("application/json")) {
