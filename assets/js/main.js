@@ -313,28 +313,6 @@
   let previousFocus = null;
   let toastTimer;
 
-  const revealObserver =
-    "IntersectionObserver" in window
-      ? new IntersectionObserver(
-          (entries, observer) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add("is-visible");
-                observer.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.12 },
-        )
-      : null;
-
-  function observeReveals(root = document) {
-    root.querySelectorAll(".reveal:not(.is-visible)").forEach((element) => {
-      if (revealObserver) revealObserver.observe(element);
-      else element.classList.add("is-visible");
-    });
-  }
-
   function renderProjects() {
     portfolioGrid.innerHTML = PROJECTS.map(
       (project, index) => `
@@ -372,7 +350,6 @@
           openCaseStudy(Number(button.dataset.projectIndex));
         });
       });
-    observeReveals(portfolioGrid);
   }
 
   function openCaseStudy(index) {
@@ -442,7 +419,6 @@
   }
 
   renderProjects();
-  observeReveals();
 
   modalClose.addEventListener("click", closeCaseStudy);
   caseModal.addEventListener("click", (event) => {

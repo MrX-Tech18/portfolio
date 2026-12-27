@@ -6,15 +6,10 @@
     root.dataset.theme =
       savedTheme === "dark" || savedTheme === "light"
         ? savedTheme
-        : window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light";
+        : "dark";
   } catch (error) {
     console.warn("Unable to read the saved theme preference.", error);
-    root.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)")
-      .matches
-      ? "dark"
-      : "light";
+    root.dataset.theme = "dark";
   }
 
   function initializeThemeToggles() {
@@ -23,7 +18,7 @@
     function updateThemeControls(theme) {
       const isDark = theme === "dark";
       const themeColor = document.querySelector('meta[name="theme-color"]');
-      if (themeColor) themeColor.content = isDark ? "#171916" : "#f7f5f0";
+      if (themeColor) themeColor.content = isDark ? "#080A0F" : "#EEF4F5";
 
       themeToggles.forEach((toggle) => {
         toggle.setAttribute(

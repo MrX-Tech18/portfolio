@@ -1,239 +1,195 @@
 (() => {
   const root = document.documentElement;
-  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  function loadGsap() {
-    if (window.gsap) return Promise.resolve(window.gsap);
-
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      const timeout = window.setTimeout(() => {
-        script.remove();
-        reject(new Error("The GSAP CDN request timed out."));
-      }, 1400);
-
-      script.src = "./assets/js/vendor/gsap.min.js";
-      script.async = true;
-      script.onload = () => {
-        window.clearTimeout(timeout);
-        if (window.gsap) resolve(window.gsap);
-        else reject(new Error("GSAP loaded without its animation API."));
-      };
-      script.onerror = () => {
-        window.clearTimeout(timeout);
-        script.remove();
-        reject(new Error("Unable to load GSAP."));
-      };
-      document.head.appendChild(script);
-    });
-  }
+  const motionPreference = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  );
+  const animatedSelector =
+    ".cinematic-intro-monogram, .cinematic-hud-ring, .cinematic-hud-crosshair, .cinematic-status, .cinematic-intro-rule, .cinematic-intro-name, .cinematic-intro-descriptor, .cinematic-intro-line span, .cinematic-progress-fill, .cinematic-progress-value, .cinematic-ready-status, .header-inner > .brand, .desktop-nav, .header-actions, .hero-copy > .eyebrow, .hero-title, .hero-description, .hero-actions, .hero-proofline, .hero-portrait";
 
   if (motionPreference.matches) return;
 
   root.classList.add("intro-pending");
-  const introStartedAt = performance.now();
-  const gsapPromise = loadGsap()
-    .then((gsap) => ({ gsap }))
-    .catch((error) => ({ error }));
 
-  function initializeIntro() {
-    if (root.dataset.introInitialized === "true") return;
-    root.dataset.introInitialized = "true";
-    if (motionPreference.matches) {
-      root.classList.remove("intro-pending");
-      return;
+  const introStartedAt = performance.now();
+  let timeline = null;
+  let fallbackTimer = null;
+  let failSafeTimer = null;
+  let readyTimer = null;
+  let finished = false;
+
+  function resetAnimatedStyles() {
+    document
+      .querySelectorAll(`#cinematic-intro, ${animatedSelector}`)
+      .forEach((element) => {
+        element.style.removeProperty("clip-path");
+        element.style.removeProperty("opacity");
+        element.style.removeProperty("transform");
+        element.style.removeProperty("visibility");
+      });
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    window.clearTimeout(fallbackTimer);
+    window.clearTimeout(failSafeTimer);
+    window.clearTimeout(readyTimer);
+    try {
+      timeline?.kill();
+    } catch (error) {
+      console.error("The cinematic timeline could not be stopped cleanly.", error);
     }
+    timeline = null;
+
+    const intro = document.getElementById("cinematic-intro");
+    resetAnimatedStyles();
+
+    if (intro) {
+      intro.hidden = true;
+      intro.classList.remove("intro-fallback");
+    }
+    root.classList.remove("intro-pending");
+    motionPreference.removeEventListener?.("change", handleMotionChange);
+  }
+
+  function handleMotionChange(event) {
+    if (event.matches) finish();
+  }
+
+  function playFallback(intro) {
+    try {
+      timeline?.kill();
+    } catch (error) {
+      console.error("The cinematic timeline could not be stopped cleanly.", error);
+    }
+    timeline = null;
+    resetAnimatedStyles();
+    intro.classList.add("intro-fallback");
+    readyTimer = window.setTimeout(() => {
+      const statusCopy = intro.querySelector(".cinematic-status-copy");
+      const progressValue = intro.querySelector(".cinematic-progress-value");
+      if (statusCopy) statusCopy.textContent = "INTERFACE READY.";
+      if (progressValue) progressValue.textContent = "100%";
+      intro.classList.add("is-ready");
+    }, 1720);
+    fallbackTimer = window.setTimeout(finish, 2200);
+  }
+
+  function playIntro() {
+    if (finished) return;
 
     const intro = document.getElementById("cinematic-intro");
     if (!intro) {
-      root.classList.remove("intro-pending");
+      finish();
       return;
     }
 
-    let timeline;
-    let watchdog;
-    let finished = false;
-
-    function cleanup() {
-      window.clearTimeout(watchdog);
-      document.removeEventListener("pointerdown", handlePointerInteraction, true);
-      document.removeEventListener("wheel", finish);
-      document.removeEventListener("keydown", handleKeydown, true);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("pagehide", finish);
-      motionPreference.removeEventListener?.("change", handleMotionChange);
+    const gsap = window.gsap;
+    if (!gsap?.timeline) {
+      playFallback(intro);
+      return;
     }
 
-    function finish() {
-      if (finished) return;
-      finished = true;
-      timeline?.kill();
-      cleanup();
+    const monogram = intro.querySelector(".cinematic-intro-monogram");
+    const rings = intro.querySelectorAll(".cinematic-hud-ring");
+    const crosshair = intro.querySelector(".cinematic-hud-crosshair");
+    const status = intro.querySelector(".cinematic-status");
+    const statusCopy = intro.querySelector(".cinematic-status-copy");
+    const rule = intro.querySelector(".cinematic-intro-rule");
+    const name = intro.querySelector(".cinematic-intro-name");
+    const descriptor = intro.querySelector(".cinematic-intro-descriptor");
+    const storyLines = intro.querySelectorAll(".cinematic-intro-line span");
+    const progressFill = intro.querySelector(".cinematic-progress-fill");
+    const progressValue = intro.querySelector(".cinematic-progress-value");
+    const readyStatus = intro.querySelector(".cinematic-ready-status");
+    const headerItems = document.querySelectorAll(
+      ".header-inner > .brand, .desktop-nav, .header-actions",
+    );
+    const heroItems = document.querySelectorAll(
+      ".hero-copy > .eyebrow, .hero-title, .hero-description, .hero-actions, .hero-proofline, .hero-portrait",
+    );
+    const portrait = document.querySelector(".hero-portrait");
 
-      const animatedElements = [
-        intro,
-        document.querySelector(".cinematic-intro-monogram"),
-        document.querySelector(".cinematic-intro-rule"),
-        document.querySelector(".cinematic-intro-name"),
-        ...document.querySelectorAll(".cinematic-intro-line span"),
-        document.querySelector(".cinematic-intro-descriptor"),
-        ...document.querySelectorAll(
-          ".header-inner > .brand, .desktop-nav, .header-actions, .hero-copy > .eyebrow, .hero-title, .hero-description, .hero-actions, .hero-proofline, .hero-portrait",
-        ),
-      ].filter(Boolean);
-
-      if (window.gsap) {
-        window.gsap.set(animatedElements, {
-          clearProps: "clipPath,opacity,transform,transformOrigin,visibility",
-        });
-      }
-
-      intro.hidden = true;
-      root.classList.remove("intro-pending");
-    }
-
-    function handleKeydown(event) {
-      if (event.key === "Escape" || event.key === "Enter" || event.key === " ")
-        finish();
-    }
-
-    function handlePointerInteraction() {
-      finish();
-    }
-
-    function handleVisibilityChange() {
-      if (document.visibilityState === "hidden") finish();
-    }
-
-    function handleMotionChange(event) {
-      if (event.matches) finish();
-    }
-
-    function cubicBezier(x1, y1, x2, y2) {
-      const sample = (a, b, t) =>
-        3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t ** 2 + t ** 3;
-
-      return (x) => {
-        let low = 0;
-        let high = 1;
-        let t = x;
-
-        for (let index = 0; index < 8; index += 1) {
-          const estimate = sample(x1, x2, t);
-          if (Math.abs(estimate - x) < 0.001) break;
-          if (estimate < x) low = t;
-          else high = t;
-          t = (low + high) / 2;
-        }
-
-        return sample(y1, y2, t);
-      };
-    }
-
-    function playIntro(gsap) {
-      if (finished) return;
-
-      const monogram = document.querySelector(".cinematic-intro-monogram");
-      const rule = document.querySelector(".cinematic-intro-rule");
-      const name = document.querySelector(".cinematic-intro-name");
-      const storyLines = [
-        ...document.querySelectorAll(".cinematic-intro-line span"),
-      ];
-      const descriptor = document.querySelector(".cinematic-intro-descriptor");
-      const headerItems = [
-        ...document.querySelectorAll(
-          ".header-inner > .brand, .desktop-nav, .header-actions",
-        ),
-      ];
-      const heroEyebrow = document.querySelector(".hero-copy > .eyebrow");
-      const heroTitle = document.querySelector(".hero-title");
-      const heroDescription = document.querySelector(".hero-description");
-      const heroActions = document.querySelector(".hero-actions");
-      const heroProofline = document.querySelector(".hero-proofline");
-      const heroPortrait = document.querySelector(".hero-portrait");
-      const heroItems = [
-        heroEyebrow,
-        heroTitle,
-        heroDescription,
-        heroActions,
-        heroProofline,
-        heroPortrait,
-      ].filter(Boolean);
-
-      gsap.set([monogram, rule, name, ...storyLines, descriptor], {
-        force3D: true,
-      });
-      gsap.set(headerItems, { autoAlpha: 0, y: 12 });
-      gsap.set(heroItems, { autoAlpha: 0, y: 18 });
-      gsap.set(heroPortrait, { autoAlpha: 0, y: 20, scale: 1.025 });
+    try {
+      gsap.set(
+        [
+          status,
+          monogram,
+          ...rings,
+          crosshair,
+          rule,
+          name,
+          descriptor,
+          ...storyLines,
+          readyStatus,
+          progressValue,
+          ...headerItems,
+          ...heroItems,
+        ],
+        { autoAlpha: 0 },
+      );
+      gsap.set([monogram, ...rings], { scale: 0.84 });
+      gsap.set(crosshair, { rotation: -35 });
+      gsap.set(rule, { scaleX: 0 });
+      gsap.set(name, { y: 12, clipPath: "inset(0 100% 0 0)" });
+      gsap.set(descriptor, { y: 8 });
+      gsap.set(storyLines, { yPercent: 110 });
+      gsap.set(progressFill, { scaleX: 0 });
+      gsap.set([...headerItems, ...heroItems], { y: 14 });
+      gsap.set(portrait, { clipPath: "inset(0 0 14% 0)", scale: 1.035 });
 
       timeline = gsap.timeline({
-        defaults: { ease: cubicBezier(0.22, 1, 0.36, 1) },
+        defaults: { ease: "power2.out" },
         onComplete: finish,
       });
 
       timeline
-        .to(monogram, { autoAlpha: 1, scale: 1, y: 0, duration: 0.55 }, 0.1)
-        .to(rule, { autoAlpha: 1, scaleX: 1, duration: 0.48 }, 0.38)
-        .to(name, { autoAlpha: 1, y: 0, duration: 0.42 }, 0.52)
-        .to(
-          storyLines[0],
-          { autoAlpha: 1, yPercent: 0, duration: 0.56 },
-          0.82,
-        )
-        .to(
-          storyLines[1],
-          { autoAlpha: 1, yPercent: 0, duration: 0.56 },
-          1.04,
-        )
-        .to(descriptor, { autoAlpha: 1, y: 0, duration: 0.4 }, 1.26)
-        .to(
-          intro,
-          { clipPath: "inset(100% 0% 0% 0%)", duration: 0.84 },
-          2.26,
-        )
-        .to(heroPortrait, { autoAlpha: 1, scale: 1, y: 0, duration: 0.95 }, 2.84)
-        .to(heroEyebrow, { autoAlpha: 1, y: 0, duration: 0.45 }, 2.9)
-        .to(heroTitle, { autoAlpha: 1, y: 0, duration: 0.68 }, 3.02)
-        .to(
-          heroDescription,
-          { autoAlpha: 1, y: 0, duration: 0.52 },
-          3.2,
-        )
-        .to(
-          headerItems,
-          { autoAlpha: 1, y: 0, duration: 0.46, stagger: 0.07 },
-          3.55,
-        )
-        .to(heroActions, { autoAlpha: 1, y: 0, duration: 0.48 }, 3.86)
-        .to(heroProofline, { autoAlpha: 1, y: 0, duration: 0.5 }, 4.48);
+        .to(status, { autoAlpha: 1, y: 0, duration: 0.18 }, 0.02)
+        .to(rings[0], { autoAlpha: 0.72, scale: 1, rotation: 110, duration: 0.58 }, 0.38)
+        .to(rings[1], { autoAlpha: 0.9, scale: 1, rotation: -85, duration: 0.52 }, 0.42)
+        .to(crosshair, { autoAlpha: 0.8, rotation: 0, duration: 0.42 }, 0.44)
+        .to(monogram, { autoAlpha: 1, scale: 1, duration: 0.42 }, 0.43)
+        .to(rule, { autoAlpha: 1, scaleX: 1, duration: 0.28 }, 0.55)
+        .to(name, { autoAlpha: 1, y: 0, clipPath: "inset(0 0% 0 0)", duration: 0.34 }, 0.9)
+        .to(descriptor, { autoAlpha: 1, y: 0, duration: 0.3 }, 1.1)
+        .to(storyLines, { autoAlpha: 1, yPercent: 0, duration: 0.34, stagger: 0.12 }, 1.17)
+        .to(progressFill, { scaleX: 1, duration: 0.45 }, 1.48)
+        .to(progressValue, { autoAlpha: 1, duration: 0.2 }, 1.5)
+        .to(readyStatus, { autoAlpha: 1, duration: 0.18 }, 1.68)
+        .call(() => {
+          statusCopy.textContent = "INTERFACE READY.";
+          progressValue.textContent = "100%";
+          intro.classList.add("is-ready");
+        }, [], 1.72)
+        .to([...headerItems, ...heroItems], { autoAlpha: 1, y: 0, duration: 0.24, stagger: 0.025 }, 1.95)
+        .to(portrait, { clipPath: "inset(0)", scale: 1, duration: 0.24 }, 1.96)
+        .to(intro, { clipPath: "inset(0 0 100% 0)", duration: 0.24 }, 1.96);
+
+      timeline.eventCallback("onUpdate", () => {
+        if (finished) return;
+        progressValue.textContent = `${String(
+          Math.round(timeline.progress() * 100),
+        ).padStart(2, "0")}%`;
+      });
+    } catch (error) {
+      console.error("The cinematic intro could not initialize.", error);
+      playFallback(intro);
+    }
+  }
+
+  function initializeIntro() {
+    if (motionPreference.matches) {
+      finish();
+      return;
     }
 
-    document.addEventListener("pointerdown", handlePointerInteraction, true);
-    document.addEventListener("wheel", finish, { once: true, passive: true });
-    document.addEventListener("keydown", handleKeydown, true);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("pagehide", finish, { once: true });
-    motionPreference.addEventListener?.("change", handleMotionChange);
-
-    const maxIntroDuration = 5500;
-    watchdog = window.setTimeout(
-      finish,
-      Math.max(0, maxIntroDuration - (performance.now() - introStartedAt)),
+    const remainingFailSafe = Math.max(
+      3000,
+      4200 - (performance.now() - introStartedAt),
     );
-
-    gsapPromise
-      .then(({ gsap, error }) => {
-        if (finished) return;
-        if (error) throw error;
-        playIntro(gsap);
-      })
-      .catch((error) => {
-        if (!finished) {
-          console.warn("The intro was skipped because GSAP is unavailable.", error);
-          finish();
-        }
-      });
+    failSafeTimer = window.setTimeout(finish, remainingFailSafe);
+    motionPreference.addEventListener?.("change", handleMotionChange);
+    playIntro();
   }
 
   if (document.readyState === "loading") {

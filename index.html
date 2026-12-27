@@ -37,7 +37,7 @@
       content="Reliable remote administrative and business support for founders, executives, and growing teams."
     />
     <link rel="canonical" href="https://justin-gallano.vercel.app/" />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#080A0F" />
     <title>Justin Gallano | General Virtual Assistant in the Philippines</title>
 
     <script type="application/ld+json">
@@ -72,6 +72,7 @@
     />
 
     <script src="./assets/js/theme.js"></script>
+    <script src="./assets/js/vendor/gsap.min.js" defer></script>
     <script src="./assets/js/intro.js"></script>
     <link rel="stylesheet" href="./assets/css/styles.css" />
     <link rel="icon" href="./assets/icons/favicon.ico" type="image/x-icon" />
@@ -80,19 +81,40 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="cinematic-intro" id="cinematic-intro" aria-hidden="true">
       <div class="cinematic-intro-content">
-        <div class="cinematic-intro-identity">
-          <span class="cinematic-intro-monogram">JG</span>
-          <span class="cinematic-intro-rule"></span>
-          <span class="cinematic-intro-name">JUSTIN GALLANO</span>
+        <div class="cinematic-status">
+          <span class="cinematic-status-light"></span>
+          <span class="cinematic-status-copy">INITIALIZING INTERFACE...</span>
+          <span class="cinematic-status-code">JG / SYS-01</span>
         </div>
-        <div class="cinematic-intro-story">
-          <p class="cinematic-intro-line"><span>Thoughtful support.</span></p>
-          <p class="cinematic-intro-line"><span>Smarter operations.</span></p>
+        <div class="cinematic-intro-layout">
+          <div class="cinematic-intro-emblem">
+            <span class="cinematic-hud-ring cinematic-hud-ring--outer"></span>
+            <span class="cinematic-hud-ring cinematic-hud-ring--inner"></span>
+            <span class="cinematic-hud-crosshair" aria-hidden="true">+</span>
+            <span class="cinematic-intro-monogram">JG</span>
+          </div>
+          <div class="cinematic-intro-copy">
+            <div class="cinematic-intro-identity">
+              <span class="cinematic-intro-rule"></span>
+              <span class="cinematic-intro-name">JUSTIN GALLANO.</span>
+            </div>
+            <p class="cinematic-intro-descriptor">
+              GENERAL VIRTUAL ASSISTANT <span aria-hidden="true">·</span>
+              PHILIPPINES
+            </p>
+            <div class="cinematic-intro-story">
+              <p class="cinematic-intro-line"><span>Thoughtful support.</span></p>
+              <p class="cinematic-intro-line"><span>Smarter operations.</span></p>
+            </div>
+          </div>
         </div>
-        <p class="cinematic-intro-descriptor">
-          GENERAL VIRTUAL ASSISTANT <span aria-hidden="true">·</span>
-          BUSINESS SUPPORT
-        </p>
+        <div class="cinematic-intro-footer">
+          <div class="cinematic-progress-track">
+            <span class="cinematic-progress-fill"></span>
+          </div>
+          <span class="cinematic-progress-value">00%</span>
+          <span class="cinematic-ready-status">INTERFACE READY.</span>
+        </div>
       </div>
     </div>
     <header class="site-header">
@@ -304,7 +326,7 @@
             </p>
           </div>
 
-          <div class="services-index reveal" id="services-index">
+          <div class="services-index" id="services-index">
             <article class="service-row">
               <h3>
                 <button class="service-trigger" id="service-trigger-1" type="button" aria-expanded="false" aria-controls="service-panel-1">
@@ -489,6 +511,17 @@
             <li><span>Creative</span><small>Canva</small></li>
             <li><span>AI productivity</span><small>ChatGPT</small></li>
           </ul>
+          <svg class="tech-network" viewBox="0 0 640 340" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M55 170H230L320 75H500" />
+            <path pathLength="1" d="M230 170L320 265H540" />
+            <path pathLength="1" d="M320 75V265" />
+            <circle cx="55" cy="170" r="4" />
+            <circle cx="230" cy="170" r="4" />
+            <circle cx="320" cy="75" r="4" />
+            <circle cx="320" cy="265" r="4" />
+            <circle cx="500" cy="75" r="4" />
+            <circle cx="540" cy="265" r="4" />
+          </svg>
         </div>
         <div class="container capability-area reveal">
           <h3>Skills I bring to the day-to-day</h3>
@@ -517,7 +550,7 @@
               That is the standard I bring to every task.
             </p>
           </div>
-          <div class="qualities-grid reveal">
+          <div class="qualities-grid">
             <article class="quality-item"><span>01</span><h3>Organized by nature</h3><p>Details are checked, information is structured, and the next step is clear.</p></article>
             <article class="quality-item"><span>02</span><h3>Clear communicator</h3><p>Concise updates and thoughtful writing help prevent avoidable back-and-forth.</p></article>
             <article class="quality-item"><span>03</span><h3>Proactive problem-solver</h3><p>I flag gaps early and look for a practical way to keep work moving.</p></article>
@@ -540,7 +573,7 @@
               delegate with confidence.
             </p>
           </div>
-          <ol class="process-list reveal">
+          <ol class="process-list">
             <li><span class="process-number">01</span><div><h3>Discover</h3><p>We talk through your needs, priorities, tools, and what a helpful outcome looks like.</p></div></li>
             <li><span class="process-number">02</span><div><h3>Organize</h3><p>We agree on scope, communication, access, and a clear first set of tasks.</p></div></li>
             <li><span class="process-number">03</span><div><h3>Execute</h3><p>I work through the agreed tasks carefully and keep progress visible.</p></div></li>
@@ -583,27 +616,27 @@
           <div class="faq-list reveal">
             <details>
               <summary>What services do you provide?</summary>
-              <p>Administrative support, email and calendar management, customer support, social media assistance, and practical business operations support.</p>
+              <div class="faq-answer"><p>Administrative support, email and calendar management, customer support, social media assistance, and practical business operations support.</p></div>
             </details>
             <details>
               <summary>What time zones do you support?</summary>
-              <p>I’m based in the Philippines and work remotely. We can agree on communication windows and overlap that fit your location and needs.</p>
+              <div class="faq-answer"><p>I’m based in the Philippines and work remotely. We can agree on communication windows and overlap that fit your location and needs.</p></div>
             </details>
             <details>
               <summary>How do we communicate?</summary>
-              <p>We can use email, Slack, or another agreed channel, with a check-in rhythm that keeps priorities and progress clear.</p>
+              <div class="faq-answer"><p>We can use email, Slack, or another agreed channel, with a check-in rhythm that keeps priorities and progress clear.</p></div>
             </details>
             <details>
               <summary>What tools do you work with?</summary>
-              <p>I’m familiar with Google Workspace, Microsoft 365, Sheets, Canva, Trello, Notion, Slack, Zoom, and ChatGPT, and can learn tools in your existing stack.</p>
+              <div class="faq-answer"><p>I’m familiar with Google Workspace, Microsoft 365, Sheets, Canva, Trello, Notion, Slack, Zoom, and ChatGPT, and can learn tools in your existing stack.</p></div>
             </details>
             <details>
               <summary>How does onboarding work?</summary>
-              <p>We start with a conversation about the work, agree on scope and expectations, then organize access and priorities before beginning.</p>
+              <div class="faq-answer"><p>We start with a conversation about the work, agree on scope and expectations, then organize access and priorities before beginning.</p></div>
             </details>
             <details>
               <summary>How can I get started?</summary>
-              <p>Send a short note about your business and the support you’re looking for. I’ll reply to discuss whether we’re a good fit and what the next step could be.</p>
+              <div class="faq-answer"><p>Send a short note about your business and the support you’re looking for. I’ll reply to discuss whether we’re a good fit and what the next step could be.</p></div>
             </details>
           </div>
         </div>
@@ -732,6 +765,7 @@
 
     <script src="./assets/js/ambient.js"></script>
     <script src="./assets/js/main.js"></script>
+    <script src="./assets/js/motion.js"></script>
     <script src="./assets/js/tawk.js"></script>
   </body>
 </html>
