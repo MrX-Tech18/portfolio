@@ -6,10 +6,14 @@ endpoint.
 ## Project structure
 
 - `index.html` — site entry point.
-- `assets/css/` — responsive site styles, HUD treatments, and reduced-motion
-  fallbacks.
+- `pages/legal/` — standalone privacy, terms, cookie, and accessibility pages.
+- `assets/css/styles.css` — core responsive site styles, HUD treatments, and
+  reduced-motion fallbacks.
+- `assets/css/components/` — reusable interface component styles.
+- `assets/css/pages/` — styles scoped to non-homepage pages.
 - `assets/js/` — site behavior, theme controls, the hero particle network,
   reversible scroll animation, and a Tawk widget loader.
+- `assets/js/components/` — reusable interface behavior.
 - `assets/js/vendor/gsap.min.js` and `ScrollTrigger.min.js` — matching, locally
   served GSAP 3.12.5 files for the automatically playing cinematic intro and
   scroll-scrubbed section transitions.
@@ -23,7 +27,8 @@ endpoint.
 - `vercel.json` — response security headers.
 
 The site has no package manager or build step. Vercel serves the root
-`index.html`, static assets, and `/api/contact`. Configure these environment
+`index.html`, static assets, `/api/contact`, and clean rewrites for the pages
+under `pages/legal/`. Configure these environment
 variables in the deployment settings for inquiry delivery:
 
 - `RESEND_API_KEY` — Resend API key.

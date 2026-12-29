@@ -1,0 +1,42 @@
+body {
+  min-height: 100vh;
+}
+
+.legal-main {
+  width: min(46rem, calc(100% - 2rem));
+  margin: 8rem auto 5rem;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.legal-main h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 8vw, 4.5rem);
+  line-height: 1;
+  margin: 0 0 1.25rem;
+}
+
+.legal-main h2 {
+  margin-top: 2.25rem;
+}
+
+.legal-main p,
+.legal-main li {
+  line-height: 1.75;
+}
+
+.legal-meta,
+.owner-review {
+  padding: 1rem;
+  border-left: 4px solid #f4c95d;
+  background: color-mix(in srgb, var(--surface) 88%, #f4c95d);
+}
+
+.legal-footer {
+  width: min(46rem, calc(100% - 2rem));
+  margin: 0 auto 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}

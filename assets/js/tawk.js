@@ -3,6 +3,23 @@ var Tawk_LoadStart = new Date();
 
 (function () {
   var scriptAdded = false;
+  var enabled = false;
+
+  function createChatPlaceholder() {
+    if (document.getElementById("chat-placeholder")) return;
+    var placeholder = document.createElement("button");
+    placeholder.id = "chat-placeholder";
+    placeholder.type = "button";
+    placeholder.textContent = "Enable live chat";
+    placeholder.addEventListener("click", function () {
+      document.dispatchEvent(new CustomEvent("portfolio:open-cookie-preferences"));
+    });
+    document.body.appendChild(placeholder);
+  }
+
+  function removeChatPlaceholder() {
+    document.getElementById("chat-placeholder")?.remove();
+  }
 
   function isWidgetBlocked() {
     return (
@@ -31,8 +48,9 @@ var Tawk_LoadStart = new Date();
   }
 
   function loadWidget() {
-    if (scriptAdded) return;
+    if (scriptAdded || !enabled) return;
     scriptAdded = true;
+    removeChatPlaceholder();
     Tawk_API.onLoad = syncWidgetVisibility;
 
     var greetingStyle = document.createElement("style");
@@ -48,15 +66,19 @@ var Tawk_LoadStart = new Date();
     firstScript.parentNode.insertBefore(script, firstScript);
   }
 
-  document.addEventListener("portfolio:intro-complete", loadWidget, {
-    once: true,
-  });
+  function applyConsent(event) {
+    enabled = Boolean(event.detail?.liveChat);
+    if (enabled) loadWidget();
+    else if (scriptAdded) window.location.reload();
+  }
+
+  document.addEventListener("portfolio:consent-ready", applyConsent);
+  document.addEventListener("portfolio:consent-changed", applyConsent);
+  document.addEventListener("portfolio:intro-complete", loadWidget);
   document.addEventListener(
     "portfolio:case-study-toggle",
     syncWidgetVisibility,
   );
 
-  if (!document.documentElement.classList.contains("intro-pending")) {
-    loadWidget();
-  }
+  createChatPlaceholder();
 })();

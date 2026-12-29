@@ -75,8 +75,6 @@
       }
     </script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="preload"
       as="image"
@@ -84,16 +82,12 @@
       type="image/webp"
       fetchpriority="high"
     />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
     <script src="./assets/js/theme.js"></script>
     <script src="./assets/js/vendor/gsap.min.js" defer></script>
     <script src="./assets/js/vendor/ScrollTrigger.min.js" defer></script>
     <script src="./assets/js/intro.js"></script>
     <link rel="stylesheet" href="./assets/css/styles.css" />
+    <link rel="stylesheet" href="./assets/css/components/consent.css" />
     <link rel="icon" href="./assets/icons/favicon.ico" type="image/x-icon" />
   </head>
   <body>
@@ -755,7 +749,11 @@
                 </button>
                 <p class="form-network-error" id="form-network-error" role="alert" tabindex="-1" hidden></p>
               </div>
-              <p class="form-privacy">Your information is only used to respond to your inquiry.</p>
+              <p class="form-privacy">
+                Your information is used only to respond to this inquiry.
+                Please do not submit passwords, financial information or sensitive client records.
+                <a href="/privacy-policy">Read the Privacy Policy</a>.
+              </p>
             </form>
           </div>
         </div>
@@ -769,6 +767,13 @@
           <span class="brand-name" id="footer-name">Justin Gallano</span>
         </a>
         <p>Thoughtful support for the work behind your work.</p>
+        <nav aria-label="Privacy and legal">
+          <a href="/privacy-policy">Privacy Policy</a>
+          <a href="/terms-of-use">Terms of Use</a>
+          <a href="/cookie-policy">Cookie Policy</a>
+          <a href="/accessibility">Accessibility Statement</a>
+          <button type="button" data-manage-consent>Manage Cookie Preferences</button>
+        </nav>
         <a class="back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
       </div>
       <div class="container footer-meta">
@@ -809,6 +814,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="./assets/js/ambient.js" defer></script>
+    <script src="./assets/js/components/consent.js" defer></script>
     <script src="./assets/js/main.js" defer></script>
     <script src="./assets/js/motion.js" defer></script>
     <script src="./assets/js/tawk.js" defer></script>
