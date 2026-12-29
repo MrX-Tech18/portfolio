@@ -74,7 +74,10 @@ var Tawk_LoadStart = new Date();
 
   document.addEventListener("portfolio:consent-ready", applyConsent);
   document.addEventListener("portfolio:consent-changed", applyConsent);
-  document.addEventListener("portfolio:intro-complete", loadWidget);
+  document.addEventListener("portfolio:intro-complete", () => {
+    loadWidget();
+    syncWidgetVisibility();
+  });
   document.addEventListener(
     "portfolio:case-study-toggle",
     syncWidgetVisibility,
