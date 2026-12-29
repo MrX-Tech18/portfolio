@@ -73,7 +73,7 @@
       if (progressValue) progressValue.textContent = "100%";
       intro.classList.add("is-ready");
     }, 1720);
-    fallbackTimer = window.setTimeout(finish, 2200);
+    fallbackTimer = window.setTimeout(finish, 4200);
   }
 
   function playIntro() {
@@ -162,9 +162,9 @@
           progressValue.textContent = "100%";
           intro.classList.add("is-ready");
         }, [], 1.72)
-        .to([...headerItems, ...heroItems], { autoAlpha: 1, y: 0, duration: 0.24, stagger: 0.025 }, 1.95)
-        .to(portrait, { clipPath: "inset(0)", scale: 1, duration: 0.24 }, 1.96)
-        .to(intro, { clipPath: "inset(0 0 100% 0)", duration: 0.24 }, 1.96);
+        .to([...headerItems, ...heroItems], { autoAlpha: 1, y: 0, duration: 0.24, stagger: 0.025 }, 3.95)
+        .to(portrait, { clipPath: "inset(0)", scale: 1, duration: 0.24 }, 3.96)
+        .to(intro, { clipPath: "inset(0 0 100% 0)", duration: 0.24 }, 3.96);
 
       timeline.eventCallback("onUpdate", () => {
         if (finished) return;
